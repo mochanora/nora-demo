@@ -52,3 +52,6 @@ form.card{display:flex;flex-direction:column;gap:14px;max-width:560px}
 .login{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px}
 .login .wm{color:var(--head)}
 .login .by{color:var(--muted)}
+
+/* herder ID (CH-SN-0001) under a name */
+.hid{display:block;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
