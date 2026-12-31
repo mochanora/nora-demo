@@ -40,7 +40,6 @@
     const f = $('form.filters[method=get]'), P = new URLSearchParams(location.search);
     if (f) {
       const c = $('#centre', f), g = $('#grade', f), q = $('#q', f), herd = !!g, col = herd ? 5 : 1;
-      if (!herd) (state().cans || []).forEach(k => { const a = $$('tbody a').find(x => x.getAttribute('href').endsWith(`/${+k.h}/`)); if (a) a.closest('tr').cells[4].insertAdjacentHTML('beforeend', `<span>${esc(k.code)} · ${+k.cap} L</span> `); });
       c.value = P.get('centre') || ''; if (g) g.value = P.get('grade') || ''; if (q) q.value = P.get('q') || '';
       const match = r => (!c.value || r.cells[col].textContent.trim() === c.selectedOptions[0].text)
         && (!g || !g.value || r.cells[1].textContent.trim() === g.value)
@@ -214,13 +213,10 @@
         if (!bad) msgs = [['success', `Éleveur ${V('name')} enregistré.`]];
       }
       else if (kind === 'cans') {
-        const k = +V('n'); if (V('n') && !(Number.isInteger(k) && k >= 1 && k <= 10)) err('n', 'Entre 1 et 10.');
-        if (!bad) {
-          st.cans = st.cans || []; const h = V('herder'), first = +f.dataset.last + st.cans.length + 1;
-          const codes = Array.from({ length: k }, (_, i) => `CH-SN-${String(first + i).padStart(4, '0')}`), s = k > 1 ? 's' : '';
-          codes.forEach(code => st.cans.push({ h, code, cap: +V('capacity_l') }));
-          msgs = [['success', `${k} bidon${s} de ${V('capacity_l')} L attribué${s} à ${opt('herder')} : ${codes.join(', ')}.`]];
-        }
+        const v = canCode(V('code')), k = V('code') && (await allCans()).find(x => x.code === v);
+        if (V('code') && !k) err('code', "Ce bidon n'est pas enregistré. Importez-le d'abord dans le tableau de bord, page « Milk cans ».");
+        else if (k && k.h) err('code', `Ce bidon est déjà attribué à ${k.name}.`);
+        if (!bad) { (st.canGive = st.canGive || {})[k.code] = { h: V('herder'), name: opt('herder'), on: 'Today' }; msgs = [['success', `Bidon ${k.code} (${k.cap} L) attribué à ${opt('herder')}.`]]; }
       }
       if (bad) return bad.focus();
       st.flash = msgs; save(st); location.reload();
@@ -232,16 +228,167 @@
     const th = $('#thread'), id = (location.pathname.match(/herders\/(\d+)\//) || [])[1]; if (!th || !id) return;
     (state().sms || []).filter(m => m.h === id).forEach(m => th.insertAdjacentHTML('beforeend', `<div class="msg">${esc(m.body)}<span class="tm">${esc(m.t)}</span></div>`));
     th.scrollTop = th.scrollHeight;
-    const mine = (state().cans || []).filter(k => k.h === id), box = $('#cans');
-    if (mine.length) {
-      const e = $('.empty', box); if (e) e.closest('tr').remove();
-      mine.forEach(k => $('tbody', box).insertAdjacentHTML('beforeend', `<tr><td class="mono">${esc(k.code)}</td><td class="r">${+k.cap} L</td><td>Just now</td></tr>`));
-      $('.meta', box).textContent = $$('tbody tr', box).length;
-    }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    lists(); actions(); askNora(); centreHome(); centreScope(); centreForm(); herderPhone();
+
+  /* ---- milk cans: registered from Excel, then given to herders ---- */
+  const canCode = v => String(v).toUpperCase().replace(/[\u2010-\u2015\u2212_]/g, '-').replace(/\s+/g, '');
+  async function allCans() {
+    const st = state(), give = st.canGive || {};
+    const base = st.canEmpty ? [] : (await json('cans.json')).map(c => ({ code: c[0], cap: c[1], h: c[2], name: c[3], on: c[4] }));
+    return base.concat((st.canAdd || []).map(c => ({ code: c[0], cap: c[1], h: '', name: '', on: '' })))
+      .map(c => c.code in give ? { ...c, h: '', name: '', on: '', ...give[c.code] } : c).sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
+  }
+  async function canCells() {
+    const st = state(), page = document.body.dataset.page;
+    if (!(st.canEmpty || st.canAdd || st.canGive) || !['herders', 'herder'].includes(page)) return;
+    const cans = await allCans();
+    if (page === 'herders') $$('tbody tr').forEach(r => {
+      const id = r.querySelector('a').getAttribute('href').match(/(\d+)\/$/)[1], m = cans.filter(c => String(c.h) === id);
+      r.cells[4].innerHTML = m.map(c => `<span>${esc(c.code)} · ${+c.cap} L</span>`).join(' ') || '–';
+    });
+    else {
+      const id = location.pathname.match(/herders\/(\d+)\//)[1], m = cans.filter(c => String(c.h) === id), box = $('#cans');
+      $('.meta', box).textContent = m.length;
+      $('tbody', box).innerHTML = m.map(c => `<tr><td class="mono">${esc(c.code)}</td><td class="r">${+c.cap} L</td><td>${esc(c.on)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No can given yet.</td></tr>';
+    }
+  }
+  async function canDatalist() {
+    const i = $('#id_code'); if (!i) return;
+    const dl = document.createElement('datalist'); dl.id = 'free-cans';
+    dl.innerHTML = (await allCans()).filter(c => !c.h).map(c => `<option value="${esc(c.code)}">${+c.cap} L</option>`).join('');
+    i.after(dl);
+  }
+
+  /* reads the first sheet that has a can number and a capacity column */
+  async function readXlsx(buf) {
+    const v = new DataView(buf), u = new Uint8Array(buf); let e = u.length - 22;
+    while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('This file could not be read. Open it in Excel and save it again as .xlsx.');
+    const files = {}; let p = v.getUint32(e + 16, true);
+    for (let i = 0, n = v.getUint16(e + 10, true); i < n; i++) {
+      const nl = v.getUint16(p + 28, true); files[new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl))] = { m: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), at: v.getUint32(p + 42, true) };
+      p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    const xml = async name => {
+      const f = files[name]; if (!f) return null;
+      const s = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), raw = u.subarray(s, s + f.size);
+      const t = f.m === 0 ? new TextDecoder().decode(raw) : await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      return new DOMParser().parseFromString(t, 'application/xml');
+    };
+    const tag = (n, t) => [...n.getElementsByTagNameNS('*', t)], text = n => tag(n, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+    const ss = await xml('xl/sharedStrings.xml'), shared = ss ? tag(ss, 'si').map(text) : [];
+    const rels = {}; tag(await xml('xl/_rels/workbook.xml.rels'), 'Relationship').forEach(r => { rels[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    const sheets = [];
+    for (const s of tag(await xml('xl/workbook.xml'), 'sheet')) {
+      const t = rels[[...s.attributes].find(a => a.localName === 'id' && a.prefix).value], d = await xml(t.startsWith('/') ? t.slice(1) : 'xl/' + t);
+      if (d) sheets.push(tag(d, 'row').map((r, k) => {
+        const out = []; out.n = +r.getAttribute('r') || k + 1;
+        tag(r, 'c').forEach((c, q) => {
+          const ref = (c.getAttribute('r') || '').replace(/\d/g, ''), col = ref ? [...ref].reduce((a, x) => a * 26 + x.charCodeAt(0) - 64, 0) - 1 : q, ty = c.getAttribute('t'), val = tag(c, 'v')[0];
+          out[col] = ty === 'inlineStr' ? text(c) : !val ? '' : ty === 's' ? shared[+val.textContent] : val.textContent;
+        });
+        return out;
+      }));
+    }
+    return sheets;
+  }
+  function readCsv(buf) {
+    let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder('windows-1252').decode(buf); }
+    const lines = t.replace(/^\ufeff/, '').split(/\r?\n/), first = lines.find(l => l.trim()) || '', sep = [';', '\t', ','].find(s => first.includes(s)) || ',';
+    return [lines.map((l, i) => { const r = l.split(sep).map(x => x.trim().replace(/^"|"$/g, '')); r.n = i + 1; return r; })];
+  }
+  function findCans(sheets) {
+    const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), like = /^[A-Z]{2}-?[A-Z]{2}-?\d+$/;
+    for (const rows of sheets) {
+      for (let i = 0; i < Math.min(rows.length, 20); i++) {
+        const h = Array.from(rows[i], norm), cap = h.findIndex(x => /capacit|litre|liter|volume|taille|size|contenance/.test(x));
+        let num = h.findIndex((x, k) => k !== cap && /numero|number|\bcode\b|\bid\b|^n[°ºo]|serie|serial|reference/.test(x));
+        if (num < 0) num = h.findIndex((x, k) => k !== cap && /bidon|\bcans?\b/.test(x));
+        if (cap >= 0 && num >= 0) return { rows: rows.slice(i + 1), num, cap };
+        const c = Array.from(rows[i], canCode).findIndex(x => like.test(x));
+        if (c >= 0) { const k = Array.from(rows[i]).findIndex((x, q) => q !== c && /^\d{1,3}([.,]0+)?\s*l?$/i.test(String(x || '').trim())); if (k >= 0) return { rows: rows.slice(i), num: c, cap: k }; }
+      }
+    }
+    return null;
+  }
+  const capOf = x => { const m = String(x == null ? '' : x).trim().match(/^(\d{1,3})(?:[.,]0+)?\s*(?:l|litres?|liters?)?$/i); return m && +m[1] > 0 && +m[1] <= 100 ? +m[1] : null; };
+  function checkCan(code, cap, known, seen) {
+    if (!/^CH-SN-\d{4,}$/.test(code)) return code ? `“${code}” is not in the CH-SN-0001 format` : 'the can number is missing';
+    if (seen.has(code)) return `${code} appears twice in the file`;
+    if (known.has(code)) return `${code} is already registered`;
+    return cap ? '' : `${code}: the capacity is missing or not between 1 and 100 litres`;
+  }
+
+  function cansPage() {
+    if (document.body.dataset.page !== 'cans') return;
+    const q = $('#cq'), cs = $('#cs'), cc = $('#cc'), body = $('#canRows'), pager = $('#canPager'), file = $('#canFile'), out = $('#canPreview'), empty = $('#canEmpty');
+    let page = 1, cans = [], sheets = null, fname = '';
+    if (state().canEmpty) empty.closest('label').remove();
+    async function load() {
+      cans = await allCans();
+      const n = cans.length, given = cans.filter(c => c.h).length;
+      $('#canTitle').textContent = `${n} can${n === 1 ? '' : 's'} registered, ${n - given} available`;
+      const sizes = [...new Set(cans.map(c => c.cap))].sort((a, b) => a - b), old = cc.value;
+      cc.innerHTML = '<option value="">All sizes</option>' + sizes.map(s => `<option value="${+s}">${+s} L (${cans.filter(c => c.cap === s).length})</option>`).join(''); cc.value = sizes.includes(+old) ? old : '';
+      draw();
+    }
+    function draw() {
+      const t = q.value.trim().toLowerCase(), hit = cans.filter(c => (!t || c.code.toLowerCase().includes(t) || c.name.toLowerCase().includes(t)) && (!cs.value || (cs.value === 'given') === !!c.h) && (!cc.value || c.cap === +cc.value));
+      const pages = Math.max(1, Math.ceil(hit.length / 50)); page = Math.min(page, pages);
+      body.innerHTML = hit.slice((page - 1) * 50, page * 50).map(c => `<tr><td class="mono">${esc(c.code)}</td><td class="r">${+c.cap} L</td><td>${c.h ? '<span class="pill info">With a herder</span>' : '<span class="pill good">Available</span>'}</td><td>${c.h ? `<a href="${new URL(`herders/${+c.h}/`, ROOT)}">${esc(c.name)}</a>` : '–'}</td><td>${esc(c.on || '–')}</td><td class="r">${c.h ? `<button class="btn small" data-back="${esc(c.code)}">Returned</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">${cans.length ? 'No cans match. Clear the search or filters.' : 'No cans yet. Import your Excel list above.'}</td></tr>`;
+      pager.innerHTML = pages < 2 ? '' : `${page > 1 ? '<button class="btn small" data-d="-1">Previous</button>' : ''} Page ${page} of ${pages} ${page < pages ? '<button class="btn small" data-d="1">Next</button>' : ''}`;
+    }
+    [q, cs, cc].forEach(x => x.addEventListener('input', () => { page = 1; draw(); }));
+    $('#canFilters').addEventListener('submit', e => e.preventDefault());
+    pager.addEventListener('click', e => { if (e.target.dataset.d) { page += +e.target.dataset.d; draw(); } });
+    body.addEventListener('click', e => {
+      const code = e.target.dataset.back; if (!code) return;
+      const st = state(); (st.canGive = st.canGive || {})[code] = { h: '', name: '', on: '' }; save(st); show([['success', `${code} is back in stock.`]]); load();
+    });
+    async function preview() {
+      if (!sheets) return;
+      const f = findCans(sheets);
+      if (!f) { out.innerHTML = `<ul class="messages"><li class="error">No can list found in “${esc(fname)}”. The file needs one column for the can number and one for the capacity.</li></ul>`; return; }
+      const known = new Set(empty.isConnected && empty.checked ? [] : cans.map(c => c.code)), seen = new Set(), ok = [], bad = []; let dup = 0;
+      f.rows.forEach(r => {
+        const code = canCode(r[f.num] == null ? '' : r[f.num]), cap = capOf(r[f.cap]); if (!code && !String(r[f.cap] == null ? '' : r[f.cap]).trim()) return;
+        const why = checkCan(code, cap, known, seen); if (/already registered/.test(why)) dup++;
+        if (why) bad.push(`Row ${r.n}: ${why}`); else { seen.add(code); ok.push([code, cap]); }
+      });
+      const by = {}; ok.forEach(c => { by[c[1]] = (by[c[1]] || 0) + 1; });
+      const odd = Object.keys(by).filter(c => c !== '20' && c !== '40'), s = n => n === 1 ? '' : 's';
+      out.innerHTML = `<p style="margin:0 0 8px"><b>${ok.length} can${s(ok.length)} ready</b> from “${esc(fname)}”${ok.length ? ': ' + Object.keys(by).map(c => `${by[c]} × ${+c} L`).join(', ') : ''}.</p>`
+        + (odd.length ? `<ul class="messages"><li class="warning">New size${s(odd.length)}: ${odd.map(c => `${+c} L`).join(', ')}. Check that this is right.</li></ul>` : '')
+        + (bad.length ? `<ul class="messages"><li class="error"><b>${bad.length} row${s(bad.length)} will be skipped</b><br>${bad.slice(0, 8).map(esc).join('<br>')}${bad.length > 8 ? `<br>and ${bad.length - 8} more` : ''}</li></ul>` : '')
+        + (dup && empty.isConnected && !empty.checked ? '<p style="margin:0 0 8px;font-size:13px">Those numbers are used by the demo cans. Tick “Remove the demo cans first” to load your own list.</p>' : '')
+        + (ok.length ? `<button class="btn primary" id="canGo">Register ${ok.length} can${s(ok.length)}</button>` : '');
+      const go = $('#canGo'); if (go) go.addEventListener('click', () => {
+        const st = state(); if (empty.isConnected && empty.checked) { st.canEmpty = true; st.canAdd = []; st.canGive = {}; empty.closest('label').remove(); }
+        st.canAdd = (st.canAdd || []).concat(ok); save(st); out.innerHTML = ''; sheets = null; q.value = cs.value = cc.value = ''; page = 1;
+        show([['success', `${ok.length} can${s(ok.length)} registered.`]]); load();
+      });
+    }
+    file.addEventListener('change', async () => {
+      const f = file.files[0]; if (!f) return; fname = f.name; sheets = null;
+      try {
+        const buf = await f.arrayBuffer(), u = new Uint8Array(buf);
+        if (u[0] === 0xD0 && u[1] === 0xCF) throw new Error('This is an old Excel file (.xls) or it has a password. Save it as .xlsx without a password and try again.');
+        sheets = u[0] === 0x50 && u[1] === 0x4B ? await readXlsx(buf) : readCsv(buf); await preview();
+      } catch (e) { out.innerHTML = `<ul class="messages"><li class="error">${esc(/^This/.test(e.message) ? e.message : 'This file could not be read. Open it in Excel and save it again as .xlsx.')}</li></ul>`; }
+      file.value = '';
+    });
+    empty.addEventListener('change', preview);
+    $('#canOne').addEventListener('submit', e => {
+      e.preventDefault(); const code = canCode($('#one-code').value), cap = capOf($('#one-cap').value), why = checkCan(code, cap, new Set(cans.map(c => c.code)), new Set());
+      if (why) return show([['error', why[0].toUpperCase() + why.slice(1) + '.']]);
+      const st = state(); (st.canAdd = st.canAdd || []).push([code, cap]); save(st); e.target.reset(); show([['success', `${code} (${cap} L) registered.`]]); load();
+    });
+    load();
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    await canCells(); lists(); actions(); askNora(); centreHome(); centreScope(); centreForm(); herderPhone(); cansPage(); canDatalist();
     const r = $('#demo-reset'); if (r) r.addEventListener('click', () => { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } mem = {}; go('./'); });
   });
 })();
