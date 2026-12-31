@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demandes · Nora AI</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../../static/nora/fonts.css">
+<link rel="stylesheet" href="../../static/nora/base.css">
+<link rel="stylesheet" href="../../static/nora/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3CclipPath id='c'%3E%3Ccircle cx='25' cy='25' r='25'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='50' height='24' fill='%23D9822B'/%3E%3Crect y='26.5' width='50' height='5' fill='%23123A5A'/%3E%3Crect y='34' width='50' height='5' fill='%23123A5A'/%3E%3Crect y='41.5' width='50' height='9' fill='%23123A5A'/%3E%3C/g%3E%3C/svg%3E">
+<script src="../../static/nora/charts.js" defer></script>
+<script src="../../static/nora/demo.js" defer></script>
+</head>
+<body data-page="centre-requests">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="sunclip" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+    <symbol id="sun" viewBox="0 0 50 50"><g clip-path="url(#sunclip)">
+      <rect x="0" y="0" width="50" height="24" fill="#D9822B"/><rect x="0" y="26.5" width="50" height="5" fill="currentColor"/>
+      <rect x="0" y="34" width="50" height="5" fill="currentColor"/><rect x="0" y="41.5" width="50" height="9" fill="currentColor"/>
+    </g></symbol>
+  </defs>
+</svg>
+
+<header class="bar">
+  <div class="wrap">
+    <a href="../../" class="logo" aria-label="Nora AI by Chanora" style="color:#F6F1E6;text-decoration:none">
+      <span class="wm"><span class="word">N<svg class="sun" style="color:#F6F1E6"><use href="#sun"/></svg>RA</span><span class="ai">AI</span></span>
+      <span class="by">by Chanora</span>
+    </a>
+    <nav aria-label="Sections">
+      
+<a href="../../centre/">Centre</a>
+<a href="../../centre/livraison/">Livraison</a>
+<a href="../../centre/demandes/">Demandes</a>
+<a href="../../">Tableau de bord</a>
+
+    </nav>
+    
+    
+    
+  </div>
+</header>
+<main class="wrap">
+  
+  
+<div class="view-head"><div>
+  <div class="eyebrow"><a href="../../centre/" style="color:inherit">Centre</a></div>
+  <h1>Demandes des éleveurs</h1><p class="sub">Envoyées par SMS. Appelez l'éleveur, puis marquez la demande.</p>
+</div></div>
+<script type="application/json" id="centres">{"4": "Kolda", "5": "Linguère", "2": "Niayes", "1": "Richard Toll", "3": "Sandiara"}</script><div class="alerts">
+  <div class="alert" data-c="5" style="background:var(--surface);border:1px solid var(--line)">
+    <span class="pill warn">Nouvelle</span>
+    <div><b>Crédit aliment · Yero Sy</b>
+      <span>31/12 14:09 · <span class="mono">+999770000101</span></span>
+      <form method="post" data-request="3" class="row-actions" style="margin-top:8px">
+        <button class="btn small" name="status" value="scheduled">Prévue</button>
+        <button class="btn small primary" name="status" value="done">Faite</button><button class="btn small" name="status" value="declined">Refusée</button></form>
+    </div></div>
+
+  <div class="alert" data-c="1" style="background:var(--surface);border:1px solid var(--line)">
+    <span class="pill warn">Nouvelle</span>
+    <div><b>Inséminateur · Aminata Sow · RT-0118</b>
+      <span>31/12 14:09 · <span class="mono">+999770000001</span></span>
+      <form method="post" data-request="2" class="row-actions" style="margin-top:8px">
+        <button class="btn small" name="status" value="scheduled">Prévue</button>
+        <button class="btn small primary" name="status" value="done">Faite</button><button class="btn small" name="status" value="declined">Refusée</button></form>
+    </div></div>
+</div>
+
+</main>
+<footer class="wrap">Nora AI by Chanora · Démo en ligne : données fictives au 31 décembre 2026. Rien n'est envoyé. <button type="button" id="demo-reset" style="font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">Réinitialiser</button></footer>
+
+</body>
+</html>

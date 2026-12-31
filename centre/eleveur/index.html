@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nouvel éleveur · Nora AI</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../../static/nora/fonts.css">
+<link rel="stylesheet" href="../../static/nora/base.css">
+<link rel="stylesheet" href="../../static/nora/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3CclipPath id='c'%3E%3Ccircle cx='25' cy='25' r='25'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='50' height='24' fill='%23D9822B'/%3E%3Crect y='26.5' width='50' height='5' fill='%23123A5A'/%3E%3Crect y='34' width='50' height='5' fill='%23123A5A'/%3E%3Crect y='41.5' width='50' height='9' fill='%23123A5A'/%3E%3C/g%3E%3C/svg%3E">
+<script src="../../static/nora/charts.js" defer></script>
+<script src="../../static/nora/demo.js" defer></script>
+</head>
+<body data-page="centre-form">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="sunclip" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+    <symbol id="sun" viewBox="0 0 50 50"><g clip-path="url(#sunclip)">
+      <rect x="0" y="0" width="50" height="24" fill="#D9822B"/><rect x="0" y="26.5" width="50" height="5" fill="currentColor"/>
+      <rect x="0" y="34" width="50" height="5" fill="currentColor"/><rect x="0" y="41.5" width="50" height="9" fill="currentColor"/>
+    </g></symbol>
+  </defs>
+</svg>
+
+<header class="bar">
+  <div class="wrap">
+    <a href="../../" class="logo" aria-label="Nora AI by Chanora" style="color:#F6F1E6;text-decoration:none">
+      <span class="wm"><span class="word">N<svg class="sun" style="color:#F6F1E6"><use href="#sun"/></svg>RA</span><span class="ai">AI</span></span>
+      <span class="by">by Chanora</span>
+    </a>
+    <nav aria-label="Sections">
+      
+<a href="../../centre/">Centre</a>
+<a href="../../centre/livraison/">Livraison</a>
+<a href="../../centre/demandes/">Demandes</a>
+<a href="../../">Tableau de bord</a>
+
+    </nav>
+    
+    
+    
+  </div>
+</header>
+<main class="wrap">
+  
+  
+<div class="view-head"><div>
+  <div class="eyebrow"><a href="../../centre/" style="color:inherit">Centre</a></div>
+  <h1>Nouvel éleveur</h1><p class="sub">Expliquez à l&#x27;éleveur comment ses données seront utilisées avant de cocher l&#x27;accord.</p>
+</div></div>
+<div class="panel">
+<script type="application/json" id="centres">{"4": "Kolda", "5": "Linguère", "2": "Niayes", "1": "Richard Toll", "3": "Sandiara"}</script><form method="post" data-form="new_herder" class="card"  novalidate>
+  
+  
+  
+    <div class="field  ">
+      <label for="id_name">Nom complet</label><input type="text" name="name" maxlength="120" required id="id_name">
+      
+      
+    </div>
+  
+    <div class="field  ">
+      <label for="id_phone">Téléphone</label><input type="text" name="phone" inputmode="tel" maxlength="20" required aria-describedby="id_phone_helptext" id="id_phone">
+      <span class="help">Ex. 77 123 45 67 ou +221 77 123 45 67</span>
+      
+    </div>
+  
+    <div class="field  ">
+      <label for="id_centre">Centre</label><select name="centre" required id="id_centre">
+  <option value="" selected>---------</option>
+
+  <option value="4">Kolda</option>
+
+  <option value="5">Linguère</option>
+
+  <option value="2">Niayes</option>
+
+  <option value="1">Richard Toll</option>
+
+  <option value="3">Sandiara</option>
+
+</select>
+      
+      
+    </div>
+  
+    <div class="field  ">
+      <label for="id_camp">Village ou campement</label><input type="text" name="camp" maxlength="120" id="id_camp">
+      
+      
+    </div>
+  
+    <div class="field  ">
+      <label for="id_language">Langue</label><select name="language" id="id_language">
+  <option value="fr" selected>Français</option>
+
+  <option value="wo">Wolof</option>
+
+  <option value="ff">Pulaar</option>
+
+</select>
+      
+      
+    </div>
+  
+    <div class="field check ">
+      <input type="checkbox" name="sms_opt_in" id="id_sms_opt_in" checked><label for="id_sms_opt_in">Recevoir les SMS de Nora</label>
+      
+      
+      
+    </div>
+  
+    <div class="field check ">
+      <input type="checkbox" name="consent" required aria-describedby="id_consent_helptext" id="id_consent"><label for="id_consent">L&#x27;éleveur accepte que Chanora enregistre et utilise les données de son troupeau</label>
+      
+      <span class="help">Expliquez-lui : les données servent à le conseiller, à calculer son paiement et sa note. Il peut retirer son accord.</span>
+      
+    </div>
+  
+  <div class="form-actions"><button class="btn primary" type="submit">Enregistrer</button><a class="btn" href="../../centre/">Retour</a></div>
+</form>
+</div>
+
+</main>
+<footer class="wrap">Nora AI by Chanora · Démo en ligne : données fictives au 31 décembre 2026. Rien n'est envoyé. <button type="button" id="demo-reset" style="font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">Réinitialiser</button></footer>
+
+</body>
+</html>
