@@ -39,11 +39,12 @@
   function lists() {
     const f = $('form.filters[method=get]'), P = new URLSearchParams(location.search);
     if (f) {
-      const c = $('#centre', f), g = $('#grade', f), q = $('#q', f), herd = !!g, col = herd ? 5 : 2;
+      const c = $('#centre', f), g = $('#grade', f), q = $('#q', f), herd = !!g, col = herd ? 5 : 1;
+      if (!herd) (state().cans || []).forEach(k => { const a = $$('tbody a').find(x => x.getAttribute('href').endsWith(`/${+k.h}/`)); if (a) a.closest('tr').cells[4].insertAdjacentHTML('beforeend', `<span>${esc(k.code)}</span> `); });
       c.value = P.get('centre') || ''; if (g) g.value = P.get('grade') || ''; if (q) q.value = P.get('q') || '';
       const match = r => (!c.value || r.cells[col].textContent.trim() === c.selectedOptions[0].text)
         && (!g || !g.value || r.cells[1].textContent.trim() === g.value)
-        && (!q || !q.value.trim() || (herd ? [0, 3, 4] : [0, 1]).some(i => r.cells[i].textContent.toLowerCase().includes(q.value.trim().toLowerCase())));
+        && (!q || !q.value.trim() || (herd ? [0, 3, 4] : [0, 4]).some(i => r.cells[i].textContent.toLowerCase().includes(q.value.trim().toLowerCase())));
       const redraw = table($('tbody'), match, n => {
         if (herd) $('.sub').textContent = $('.sub').textContent.replace(/^[\d,]+ active cows?/, `${n} active cow${n === 1 ? '' : 's'}`);
         else $('h1').textContent = `${n} active herder${n === 1 ? '' : 's'}`;
@@ -56,7 +57,7 @@
       const tb = $$('tbody')[1]; let dir = P.get('dir') || '';
       (state().sms || []).forEach(m => {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td class="num">Just now</td><td><span class="pill good">Out</span></td><td><a href="${new URL(`herders/${+m.h}/`, ROOT)}">${esc(m.name)}</a><span class="hid">${esc(m.code)}</span></td><td>Delivery receipt</td><td class="why" style="max-width:520px">${esc(m.body)}</td><td>Sent</td>`;
+        tr.innerHTML = `<td class="num">Just now</td><td><span class="pill good">Out</span></td><td><a href="${new URL(`herders/${+m.h}/`, ROOT)}">${esc(m.name)}</a></td><td>Delivery receipt</td><td class="why" style="max-width:520px">${esc(m.body)}</td><td>Sent</td>`;
         tb.prepend(tr);
       });
       const redraw = table(tb, r => !dir || r.cells[1].textContent.trim() === (dir === 'in' ? 'In' : 'Out'));
@@ -142,7 +143,7 @@
         const tb = $('tbody'); if ($('.empty', tb)) tb.replaceChildren();
         mine.forEach(d => {
           const tr = document.createElement('tr');
-          tr.innerHTML = `<td>${esc(d.t)}</td><td>${esc(d.name)}<span class="hid">${esc(d.code)}</span></td><td class="r">${d.l.toFixed(1)}</td><td class="r">${esc(d.fat || '–')}</td><td>${d.ab === 'pos' ? '<span class="pill crit">Positif</span>' : d.ab === 'neg' ? 'OK' : '–'}</td><td>${d.ok ? `<span class="pill good">${d.g}</span>` : '<span class="pill crit">Refusé</span>'}</td>`;
+          tr.innerHTML = `<td>${esc(d.t)}</td><td>${esc(d.name)}</td><td class="r">${d.l.toFixed(1)}</td><td class="r">${esc(d.fat || '–')}</td><td>${d.ab === 'pos' ? '<span class="pill crit">Positif</span>' : d.ab === 'neg' ? 'OK' : '–'}</td><td>${d.ok ? `<span class="pill good">${d.g}</span>` : '<span class="pill crit">Refusé</span>'}</td>`;
           tb.prepend(tr);
         });
         $$('tr', tb).slice(8).forEach(x => x.remove());
@@ -188,14 +189,14 @@
         const l = +V('litres'); if (V('litres') && !(l > 0 && l <= 500)) err('litres', 'Entre 0 et 500 litres.');
         num('fat_pct', 0, 99); num('protein_pct', 0, 99);
         if (!bad) {
-          const o = f.elements.herder.selectedOptions[0], [name, code] = o.text.split(' · '), ab = V('antibiotic'), alc = f.elements.alcohol_test_passed.checked;
+          const o = f.elements.herder.selectedOptions[0], ab = V('antibiotic'), alc = f.elements.alcohol_test_passed.checked;
           const reason = ab === 'pos' ? 'antibiotiques' : !alc ? "test a l'alcool" : '', fat = V('fat_pct'), pr = V('protein_pct');
           const g = fat && +fat >= 4 && (!pr || +pr >= 3.1) ? 'A' : 'B', t = n.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Dakar' });
-          (st.deliveries = st.deliveries || []).push({ c: o.dataset.c, name, code, l, fat, ab, ok: !reason, g, t });
+          (st.deliveries = st.deliveries || []).push({ c: o.dataset.c, name: o.text, l, fat, ab, ok: !reason, g, t });
           const body = gsm(reason ? `NORA - Livraison refusee : ${lit(l)} L. Raison : ${reason}. Appelez le centre si besoin.`
-            : `NORA - Livraison recue : ${lit(l)} L. Matiere grasse ${fat ? (+fat).toFixed(1).replace('.', ',') : '-'} %. Antibiotiques : ${ab === 'neg' ? 'OK' : 'non teste'}. Merci ${name.split(' ')[0]}.`);
-          (st.sms = st.sms || []).push({ h: o.value, name, code, body, t });
-          msgs.push(reason ? ['error', `Livraison REFUSÉE (${reason}) : ${l} L de ${name} (${code}). L'éleveur a été prévenu par SMS.`] : ['success', `Livraison enregistrée : ${l} L de ${name} (${code}). Qualité ${g}. Reçu envoyé par SMS.`]);
+            : `NORA - Livraison recue : ${lit(l)} L. Matiere grasse ${fat ? (+fat).toFixed(1).replace('.', ',') : '-'} %. Antibiotiques : ${ab === 'neg' ? 'OK' : 'non teste'}. Merci ${o.text.split(' ')[0]}.`);
+          (st.sms = st.sms || []).push({ h: o.value, name: o.text, body, t });
+          msgs.push(reason ? ['error', `Livraison REFUSÉE (${reason}) : ${l} L de ${o.text}. L'éleveur a été prévenu par SMS.`] : ['success', `Livraison enregistrée : ${l} L de ${o.text}. Qualité ${g}. Reçu envoyé par SMS.`]);
           const u = +o.dataset.u; if (u && l > 3 * u) msgs.push(['warning', `À vérifier : ${l} L, plus de 3 fois le volume habituel de cet éleveur (${Math.round(u)} L).`]);
         }
       } else if (kind === 'milk_test') { num('litres', 0, 60); if (!bad) msgs = [['success', `Pesée enregistrée : ${cow[0]}, ${V('litres')} L.`]]; }
@@ -207,10 +208,19 @@
       else if (kind === 'new_cow') {
         if (V('tag_eid') && V('tag_eid').replace(/\D/g, '').length !== 15) err('tag_eid', 'Le numéro électronique doit avoir 15 chiffres.');
         const y = +V('birth_year'); if (V('birth_year') && !(y >= n.getFullYear() - 25 && y <= n.getFullYear())) err('birth_year', 'Année peu probable.');
-        if (!bad) msgs = [['success', `Vache ${V('visual_id').toUpperCase()} enregistrée pour ${opt('herder').replace(/ · (.+)$/, ' ($1)')}.`]];
+        if (!bad) msgs = [['success', `Vache ${V('visual_id').toUpperCase()} enregistrée pour ${opt('herder')}.`]];
       } else if (kind === 'new_herder') {
         const p = V('phone').replace(/[^\d+]/g, ''); if (V('phone') && !/^(\+\d{9,15}|00\d{9,15}|\d{9})$/.test(p)) err('phone', 'Numéro invalide.');
-        if (!bad) { st.herders = (st.herders || 0) + 1; msgs = [['success', `Éleveur ${V('name')} enregistré. Son numéro : CH-SN-${String(+f.dataset.last + st.herders).padStart(4, '0')}.`]]; }
+        if (!bad) msgs = [['success', `Éleveur ${V('name')} enregistré.`]];
+      }
+      else if (kind === 'cans') {
+        const k = +V('n'); if (V('n') && !(Number.isInteger(k) && k >= 1 && k <= 10)) err('n', 'Entre 1 et 10.');
+        if (!bad) {
+          st.cans = st.cans || []; const h = V('herder'), first = +f.dataset.last + st.cans.length + 1;
+          const codes = Array.from({ length: k }, (_, i) => `CH-SN-${String(first + i).padStart(4, '0')}`), s = k > 1 ? 's' : '';
+          codes.forEach(code => st.cans.push({ h, code }));
+          msgs = [['success', `${k} bidon${s} attribué${s} à ${opt('herder')} : ${codes.join(', ')}.`]];
+        }
       }
       if (bad) return bad.focus();
       st.flash = msgs; save(st); location.reload();
@@ -222,6 +232,12 @@
     const th = $('#thread'), id = (location.pathname.match(/herders\/(\d+)\//) || [])[1]; if (!th || !id) return;
     (state().sms || []).filter(m => m.h === id).forEach(m => th.insertAdjacentHTML('beforeend', `<div class="msg">${esc(m.body)}<span class="tm">${esc(m.t)}</span></div>`));
     th.scrollTop = th.scrollHeight;
+    const mine = (state().cans || []).filter(k => k.h === id), box = $('#cans');
+    if (mine.length) {
+      const e = $('.empty', box); if (e) e.closest('tr').remove();
+      mine.forEach(k => $('tbody', box).insertAdjacentHTML('beforeend', `<tr><td class="mono">${esc(k.code)}</td><td>Just now</td></tr>`));
+      $('.meta', box).textContent = $$('tbody tr', box).length;
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {

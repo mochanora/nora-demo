@@ -53,5 +53,5 @@ form.card{display:flex;flex-direction:column;gap:14px;max-width:560px}
 .login .wm{color:var(--head)}
 .login .by{color:var(--muted)}
 
-/* herder ID (CH-SN-0001) under a name */
-.hid{display:block;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+/* milk can numbers (CH-SN-0001) */
+.cans span{display:block;font-family:var(--mono);font-size:12px;font-weight:500;white-space:nowrap}
