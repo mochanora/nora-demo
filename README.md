@@ -11,5 +11,5 @@ Static version of the Nora AI demo. All herders, cows, phone numbers and message
 1. **Overview**: milk today, herd grades, centres, alerts.
 2. **Nora Insights**: 30-day forecast, Ask Nora, cows at risk, herders likely to move.
 3. **Herd**, then any cow: score, lactation curve, sensors, predictions.
-4. **Herders**, then Aminata Sow (milk cans CH-SN-0001 and CH-SN-0126): weekly payments and her SMS conversation.
+4. **Herders**, then Aminata Sow (milk cans CH-SN-0001, 20 L, and CH-SN-0126, 40 L): weekly payments and her SMS conversation.
 5. **Centre** (in French): record a delivery for Aminata Sow, then reopen her page to see the SMS receipt.

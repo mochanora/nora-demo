@@ -40,7 +40,7 @@
     const f = $('form.filters[method=get]'), P = new URLSearchParams(location.search);
     if (f) {
       const c = $('#centre', f), g = $('#grade', f), q = $('#q', f), herd = !!g, col = herd ? 5 : 1;
-      if (!herd) (state().cans || []).forEach(k => { const a = $$('tbody a').find(x => x.getAttribute('href').endsWith(`/${+k.h}/`)); if (a) a.closest('tr').cells[4].insertAdjacentHTML('beforeend', `<span>${esc(k.code)}</span> `); });
+      if (!herd) (state().cans || []).forEach(k => { const a = $$('tbody a').find(x => x.getAttribute('href').endsWith(`/${+k.h}/`)); if (a) a.closest('tr').cells[4].insertAdjacentHTML('beforeend', `<span>${esc(k.code)} · ${+k.cap} L</span> `); });
       c.value = P.get('centre') || ''; if (g) g.value = P.get('grade') || ''; if (q) q.value = P.get('q') || '';
       const match = r => (!c.value || r.cells[col].textContent.trim() === c.selectedOptions[0].text)
         && (!g || !g.value || r.cells[1].textContent.trim() === g.value)
@@ -218,8 +218,8 @@
         if (!bad) {
           st.cans = st.cans || []; const h = V('herder'), first = +f.dataset.last + st.cans.length + 1;
           const codes = Array.from({ length: k }, (_, i) => `CH-SN-${String(first + i).padStart(4, '0')}`), s = k > 1 ? 's' : '';
-          codes.forEach(code => st.cans.push({ h, code }));
-          msgs = [['success', `${k} bidon${s} attribué${s} à ${opt('herder')} : ${codes.join(', ')}.`]];
+          codes.forEach(code => st.cans.push({ h, code, cap: +V('capacity_l') }));
+          msgs = [['success', `${k} bidon${s} de ${V('capacity_l')} L attribué${s} à ${opt('herder')} : ${codes.join(', ')}.`]];
         }
       }
       if (bad) return bad.focus();
@@ -235,7 +235,7 @@
     const mine = (state().cans || []).filter(k => k.h === id), box = $('#cans');
     if (mine.length) {
       const e = $('.empty', box); if (e) e.closest('tr').remove();
-      mine.forEach(k => $('tbody', box).insertAdjacentHTML('beforeend', `<tr><td class="mono">${esc(k.code)}</td><td>Just now</td></tr>`));
+      mine.forEach(k => $('tbody', box).insertAdjacentHTML('beforeend', `<tr><td class="mono">${esc(k.code)}</td><td class="r">${+k.cap} L</td><td>Just now</td></tr>`));
       $('.meta', box).textContent = $$('tbody tr', box).length;
     }
   }
